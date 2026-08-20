@@ -25,31 +25,3 @@ inline void checkSolutionMatrixAdd(const tpe *__restrict__ a, const tpe *__restr
         }
     }
 }
-
-inline void parseCLA_2d(int argc, char **argv, char *&tpeName, size_t &nx, size_t &ny, size_t &nItWarmUp, size_t &nIt) {
-    // default values
-    nx = 4096;
-    ny = 4096;
-
-    nItWarmUp = 2;
-    nIt = 10;
-
-    // override with command line arguments
-    int i = 1;
-    if (argc > i)
-        tpeName = argv[i];
-    ++i;
-    if (argc > i)
-        nx = atoi(argv[i]);
-    ++i;
-    if (argc > i)
-        ny = atoi(argv[i]);
-    ++i;
-
-    if (argc > i)
-        nItWarmUp = atoi(argv[i]);
-    ++i;
-    if (argc > i)
-        nIt = atoi(argv[i]);
-    ++i;
-}

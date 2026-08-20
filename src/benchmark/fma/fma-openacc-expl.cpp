@@ -3,7 +3,7 @@
 
 template <typename tpe>
 inline void fma(tpe *__restrict__ data, size_t nx) {
-#pragma acc parallel loop present(data [0:nx])
+#pragma acc parallel loop present(data[0 : nx])
     for (size_t i0 = 0; i0 < nx; ++i0) {
         tpe a = (tpe)0.5, b = (tpe)1;
         // dummy op to prevent compiler from solving loop analytically
@@ -26,10 +26,12 @@ inline void fma(tpe *__restrict__ data, size_t nx) {
 
 
 template <typename tpe>
-inline int realMain(int argc, char *argv[]) {
-    char *tpeName;
-    size_t nx, nItWarmUp, nIt;
-    parseCLA_1d(argc, argv, tpeName, nx, nItWarmUp, nIt);
+inline int realMain(const CLA &cla) {
+    std::string tpeName = cla.get<std::string>("type", "double");
+    size_t nx = cla.get<size_t>("nx", 64);
+    size_t nItWarmUp = cla.get<size_t>("nItWarmUp", 1);
+    size_t nIt = cla.get<size_t>("nIt", 2);
+    cla.warnUnreadParameters();
 
     tpe *data;
     data = new tpe[nx];
@@ -37,7 +39,7 @@ inline int realMain(int argc, char *argv[]) {
     // init
     initFma<tpe>(data, nx);
 
-#pragma acc enter data copyin(data [0:nx])
+#pragma acc enter data copyin(data[0 : nx])
 
     // warm-up
     for (size_t i = 0; i < nItWarmUp; ++i) {
@@ -55,7 +57,7 @@ inline int realMain(int argc, char *argv[]) {
 
     printStats<tpe>(end - start, nIt, nx, tpeName, sizeof(tpe), 131072);
 
-#pragma acc exit data copyout(data [0:nx])
+#pragma acc exit data copyout(data[0 : nx])
 
     // check solution
     checkSolutionFma<tpe>(data, nx, nIt + nItWarmUp);
@@ -67,23 +69,19 @@ inline int realMain(int argc, char *argv[]) {
 
 
 int main(int argc, char *argv[]) {
-    if (argc < 2) {
-        std::cout << "Missing type specification" << std::endl;
-        return -1;
-    }
-
-    std::string tpeName(argv[1]);
+    const CLA cla(argc, argv);
+    const std::string tpeName = cla.get<std::string>("type", "double");
 
     if ("int" == tpeName)
-        return realMain<int>(argc, argv);
+        return realMain<int>(cla);
     if ("long" == tpeName)
-        return realMain<long>(argc, argv);
+        return realMain<long>(cla);
     if ("float" == tpeName)
-        return realMain<float>(argc, argv);
+        return realMain<float>(cla);
     if ("double" == tpeName)
-        return realMain<double>(argc, argv);
+        return realMain<double>(cla);
 
-    std::cout << "Invalid type specification (" << argv[1] << "); supported types are" << std::endl;
+    std::cout << "Invalid type specification (" << tpeName << "); supported types are" << std::endl;
     std::cout << "  int, long, float, double" << std::endl;
     return -1;
 }

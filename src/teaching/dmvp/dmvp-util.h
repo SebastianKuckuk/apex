@@ -23,33 +23,8 @@ void checkSolutionDMVP(const tpe *const vec, long long nx, int nIt) {
 }
 
 
-inline void parseCLA_1d(int argc, char **argv, char *&tpeName, long long &nx, int &nItWarmUp, int &nIt) {
-    // default values
-    nx = 1024;
-
-    nItWarmUp = 2;
-    nIt = 10;
-
-    // override with command line arguments
-    int i = 1;
-    if (argc > i)
-        tpeName = argv[i];
-    ++i;
-    if (argc > i)
-        nx = atoi(argv[i]);
-    ++i;
-
-    if (argc > i)
-        nItWarmUp = atoi(argv[i]);
-    ++i;
-    if (argc > i)
-        nIt = atoi(argv[i]);
-    ++i;
-}
-
-
 template<typename tpe>
-void printStatsDMVP(const std::chrono::duration<double> elapsedSeconds, int nIt, int nRows, char* tpeName, int numBytesPerRow, int numFlopsPerRow) {
+void printStatsDMVP(const std::chrono::duration<double> elapsedSeconds, int nIt, int nRows, const std::string& tpeName, int numBytesPerRow, int numFlopsPerRow) {
     std::cout << "  #rows / #it:   " << nRows << " / " << nIt << "\n";
     std::cout << "  type:          " << tpeName << "\n";
     std::cout << "  elapsed time:  " << 1e3 * elapsedSeconds.count() << " ms\n";

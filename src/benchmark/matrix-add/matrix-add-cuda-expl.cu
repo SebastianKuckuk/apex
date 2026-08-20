@@ -15,10 +15,13 @@ __global__ void matrixAdd(const tpe *__restrict__ a, const tpe *__restrict__ b, 
 
 
 template <typename tpe>
-inline int realMain(int argc, char *argv[]) {
-    char *tpeName;
-    size_t nx, ny, nItWarmUp, nIt;
-    parseCLA_2d(argc, argv, tpeName, nx, ny, nItWarmUp, nIt);
+inline int realMain(const CLA &cla) {
+    std::string tpeName = cla.get<std::string>("type", "double");
+    size_t nx = cla.get<size_t>("nx", 4096);
+    size_t ny = cla.get<size_t>("ny", 4096);
+    size_t nItWarmUp = cla.get<size_t>("nItWarmUp", 2);
+    size_t nIt = cla.get<size_t>("nIt", 10);
+    cla.warnUnreadParameters();
 
     tpe *a;
     checkCudaError(cudaMallocHost((void **)&a, sizeof(tpe) * nx * ny));
@@ -81,23 +84,19 @@ inline int realMain(int argc, char *argv[]) {
 
 
 int main(int argc, char *argv[]) {
-    if (argc < 2) {
-        std::cout << "Missing type specification" << std::endl;
-        return -1;
-    }
-
-    std::string tpeName(argv[1]);
+    const CLA cla(argc, argv);
+    const std::string tpeName = cla.get<std::string>("type", "double");
 
     if ("int" == tpeName)
-        return realMain<int>(argc, argv);
+        return realMain<int>(cla);
     if ("long" == tpeName)
-        return realMain<long>(argc, argv);
+        return realMain<long>(cla);
     if ("float" == tpeName)
-        return realMain<float>(argc, argv);
+        return realMain<float>(cla);
     if ("double" == tpeName)
-        return realMain<double>(argc, argv);
+        return realMain<double>(cla);
 
-    std::cout << "Invalid type specification (" << argv[1] << "); supported types are" << std::endl;
+    std::cout << "Invalid type specification (" << tpeName << "); supported types are" << std::endl;
     std::cout << "  int, long, float, double" << std::endl;
     return -1;
 }

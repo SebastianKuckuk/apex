@@ -19,29 +19,3 @@ inline void checkSolutionFmaStrided(const tpe *__restrict__ data, size_t nx, siz
         }
     }
 }
-
-inline void parseCLA_1d(int argc, char **argv, char *&tpeName, size_t &nx, size_t &stride, size_t &nItWarmUp, size_t &nIt) {
-    // default values
-    nx = 64;
-    stride = 1;
-    nItWarmUp = 0;
-    nIt = 4;
-
-    // override with command line arguments
-    int i = 1;
-    if (argc > i)
-        tpeName = argv[i];
-    ++i;
-    if (argc > i)
-        nx = atoi(argv[i]);
-    ++i;
-    if (argc > i)
-        stride = atoi(argv[i]);
-    ++i;
-    if (argc > i)
-        nItWarmUp = atoi(argv[i]);
-    ++i;
-    if (argc > i)
-        nIt = atoi(argv[i]);
-    ++i;
-}

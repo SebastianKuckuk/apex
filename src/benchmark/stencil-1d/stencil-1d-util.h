@@ -28,27 +28,3 @@ inline void checkSolutionStencil1D(const tpe *__restrict__ u, const tpe *__restr
 
     std::cout << "  Final residual is " << res << std::endl;
 }
-
-inline void parseCLA_1d(int argc, char **argv, char *&tpeName, size_t &nx, size_t &nItWarmUp, size_t &nIt) {
-    // default values
-    nx = 67108864;
-
-    nItWarmUp = 2;
-    nIt = 10;
-
-    // override with command line arguments
-    int i = 1;
-    if (argc > i)
-        tpeName = argv[i];
-    ++i;
-    if (argc > i)
-        nx = atoi(argv[i]);
-    ++i;
-
-    if (argc > i)
-        nItWarmUp = atoi(argv[i]);
-    ++i;
-    if (argc > i)
-        nIt = atoi(argv[i]);
-    ++i;
-}

@@ -36,35 +36,3 @@ inline void checkSolutionStencil3D(const tpe *__restrict__ u, const tpe *__restr
 
     std::cout << "  Final residual is " << res << std::endl;
 }
-
-inline void parseCLA_3d(int argc, char **argv, char *&tpeName, size_t &nx, size_t &ny, size_t &nz, size_t &nItWarmUp, size_t &nIt) {
-    // default values
-    nx = 256;
-    ny = 256;
-    nz = 256;
-
-    nItWarmUp = 2;
-    nIt = 10;
-
-    // override with command line arguments
-    int i = 1;
-    if (argc > i)
-        tpeName = argv[i];
-    ++i;
-    if (argc > i)
-        nx = atoi(argv[i]);
-    ++i;
-    if (argc > i)
-        ny = atoi(argv[i]);
-    ++i;
-    if (argc > i)
-        nz = atoi(argv[i]);
-    ++i;
-
-    if (argc > i)
-        nItWarmUp = atoi(argv[i]);
-    ++i;
-    if (argc > i)
-        nIt = atoi(argv[i]);
-    ++i;
-}

@@ -3,7 +3,7 @@
 
 template <typename tpe>
 inline void streamStrided(const tpe *__restrict__ src, tpe *__restrict__ dest, size_t nx, size_t strideRead, size_t strideWrite) {
-#pragma acc parallel loop present(src [0:nx * std::max(strideRead, strideWrite)], dest [0:nx * std::max(strideRead, strideWrite)])
+#pragma acc parallel loop present(src[0 : nx * std::max(strideRead, strideWrite)], dest[0 : nx * std::max(strideRead, strideWrite)])
     for (size_t i0 = 0; i0 < nx; ++i0) {
         dest[i0 * strideWrite] = src[i0 * strideRead] + 1;
     }
@@ -11,12 +11,14 @@ inline void streamStrided(const tpe *__restrict__ src, tpe *__restrict__ dest, s
 
 
 template <typename tpe>
-inline int realMain(int argc, char *argv[]) {
-    char *tpeName;
-    size_t nx, nItWarmUp, nIt;
-    size_t strideRead;
-    size_t strideWrite;
-    parseCLA_1d(argc, argv, tpeName, nx, strideRead, strideWrite, nItWarmUp, nIt);
+inline int realMain(const CLA &cla) {
+    std::string tpeName = cla.get<std::string>("type", "double");
+    size_t nx = cla.get<size_t>("nx", 67108864);
+    size_t strideRead = cla.get<size_t>("strideRead", 1);
+    size_t strideWrite = cla.get<size_t>("strideWrite", 1);
+    size_t nItWarmUp = cla.get<size_t>("nItWarmUp", 2);
+    size_t nIt = cla.get<size_t>("nIt", 10);
+    cla.warnUnreadParameters();
 
     tpe *dest;
     dest = new tpe[nx * std::max(strideRead, strideWrite)];
@@ -26,8 +28,8 @@ inline int realMain(int argc, char *argv[]) {
     // init
     initStreamStrided<tpe>(dest, src, nx, strideRead, strideWrite);
 
-#pragma acc enter data copyin(dest [0:nx * std::max(strideRead, strideWrite)])
-#pragma acc enter data copyin(src [0:nx * std::max(strideRead, strideWrite)])
+#pragma acc enter data copyin(dest[0 : nx * std::max(strideRead, strideWrite)])
+#pragma acc enter data copyin(src[0 : nx * std::max(strideRead, strideWrite)])
 
     // warm-up
     for (size_t i = 0; i < nItWarmUp; ++i) {
@@ -47,8 +49,8 @@ inline int realMain(int argc, char *argv[]) {
 
     printStats<tpe>(end - start, nIt, nx, tpeName, sizeof(tpe) + sizeof(tpe), 1);
 
-#pragma acc exit data copyout(dest [0:nx * std::max(strideRead, strideWrite)])
-#pragma acc exit data copyout(src [0:nx * std::max(strideRead, strideWrite)])
+#pragma acc exit data copyout(dest[0 : nx * std::max(strideRead, strideWrite)])
+#pragma acc exit data copyout(src[0 : nx * std::max(strideRead, strideWrite)])
 
     // check solution
     checkSolutionStreamStrided<tpe>(dest, src, nx, nIt + nItWarmUp, strideRead, strideWrite);
@@ -61,23 +63,19 @@ inline int realMain(int argc, char *argv[]) {
 
 
 int main(int argc, char *argv[]) {
-    if (argc < 2) {
-        std::cout << "Missing type specification" << std::endl;
-        return -1;
-    }
-
-    std::string tpeName(argv[1]);
+    const CLA cla(argc, argv);
+    const std::string tpeName = cla.get<std::string>("type", "double");
 
     if ("int" == tpeName)
-        return realMain<int>(argc, argv);
+        return realMain<int>(cla);
     if ("long" == tpeName)
-        return realMain<long>(argc, argv);
+        return realMain<long>(cla);
     if ("float" == tpeName)
-        return realMain<float>(argc, argv);
+        return realMain<float>(cla);
     if ("double" == tpeName)
-        return realMain<double>(argc, argv);
+        return realMain<double>(cla);
 
-    std::cout << "Invalid type specification (" << argv[1] << "); supported types are" << std::endl;
+    std::cout << "Invalid type specification (" << tpeName << "); supported types are" << std::endl;
     std::cout << "  int, long, float, double" << std::endl;
     return -1;
 }

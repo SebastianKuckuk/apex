@@ -19,36 +19,5 @@ inline void checkSolutionStreamStrided(const tpe *__restrict__ dest, const tpe *
     }
 
     if (total <= 0 || total > nx * nIt)
-        std::cerr << "StreamStrided check failed "
-                  << " (expected value between 0+ and " << nx * nIt << " but got " << total << ")" << std::endl;
-}
-
-inline void parseCLA_1d(int argc, char **argv, char *&tpeName, size_t &nx, size_t &strideRead, size_t &strideWrite, size_t &nItWarmUp, size_t &nIt) {
-    // default values
-    nx = 67108864;
-    strideRead = 1;
-    strideWrite = 1;
-    nItWarmUp = 2;
-    nIt = 10;
-
-    // override with command line arguments
-    int i = 1;
-    if (argc > i)
-        tpeName = argv[i];
-    ++i;
-    if (argc > i)
-        nx = atoi(argv[i]);
-    ++i;
-    if (argc > i)
-        strideRead = atoi(argv[i]);
-    ++i;
-    if (argc > i)
-        strideWrite = atoi(argv[i]);
-    ++i;
-    if (argc > i)
-        nItWarmUp = atoi(argv[i]);
-    ++i;
-    if (argc > i)
-        nIt = atoi(argv[i]);
-    ++i;
+        std::cerr << "StreamStrided check failed " << " (expected value between 0+ and " << nx * nIt << " but got " << total << ")" << std::endl;
 }

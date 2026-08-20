@@ -4,6 +4,9 @@
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <map>
+#include <sstream>
+#include <string>
 
 
 #ifdef __NVCC__
@@ -13,82 +16,83 @@
 #endif
 
 
-void parseCLA_1d(int argc, char* const* argv, char*& tpeName, size_t& nx, size_t& nItWarmUp, size_t& nIt) {
-    // default values
-    nx = 1024 * 1024;
-    nItWarmUp = 2;
-    nIt = 10;
+// Named command line arguments of the form name=value, in arbitrary order.
+//
+// Values are converted on demand via get, which also marks the respective parameter as read.
+// Parameters that are never read can be reported afterwards using warnUnreadParameters.
+// Arguments that are not of the form name=value are reported and ignored.
+//
+// Example usage:
+//   const CLA cla(argc, argv);
+//   const size_t nx = cla.get<size_t>("nx", 1024);
+//   cla.warnUnreadParameters();
+//
+// Always specify the template argument explicitly since it would otherwise be deduced from the default value, e.g. as int for cla.get("nx", 1024).
+class CLA {
+public:
+    CLA(int argc, char **argv) : argc(argc), argv(argv) {
+        for (int i = 1; i < argc; ++i) {
+            const std::string arg(argv[i]);
 
-    // override with command line arguments
-    int i = 1;
-    if (argc > i) tpeName = argv[i];
-    ++i;
-    if (argc > i) nx = atoi(argv[i]);
-    ++i;
-    if (argc > i) nItWarmUp = atoi(argv[i]);
-    ++i;
-    if (argc > i) nIt = atoi(argv[i]);
-    ++i;
-}
+            const size_t begin = arg.find_first_not_of('-');    // ignore leading dashes, if any
+            const size_t sep = std::string::npos == begin ? std::string::npos : arg.find('=', begin);
 
-void parseCLA_1d(int argc, char* const* argv, char*& tpeName, size_t& nx, size_t& nItWarmUp, size_t& nIt, unsigned int& stride) {
-    // default values
-    stride = 1;
+            if (std::string::npos == sep)    // not of the form name=value
+                std::cerr << "Warning: ignoring malformed command line parameter " << arg << std::endl;
+            else                             // later occurrences override earlier ones
+                params[arg.substr(begin, sep - begin)] = Parameter(arg.substr(sep + 1));
+        }
+    }
 
-    // override with command line arguments
-    parseCLA_1d(argc, argv, tpeName, nx, nItWarmUp, nIt);
-    int i = 4;
-    if (argc > i) stride = atoi(argv[i]);
-    ++i;
-}
+    // returns the value of the parameter name, or defaultValue if it has not been specified
+    template<typename tpe>
+    tpe get(const std::string& name, const tpe& defaultValue) const {
+        const auto param = params.find(name);
+        if (params.end() == param)
+            return defaultValue;
 
-void parseCLA_2d(int argc, char* const* argv, char*& tpeName, size_t& nx, size_t& ny, size_t& nItWarmUp, size_t& nIt) {
-    // default values
-    nx = 1024;
-    ny = nx;
-    nItWarmUp = 2;
-    nIt = 10;
+        param->second.read = true;
 
-    // override with command line arguments
-    int i = 1;
-    if (argc > i) tpeName = argv[i];
-    ++i;
-    if (argc > i) nx = atoi(argv[i]);
-    ++i;
-    if (argc > i) ny = atoi(argv[i]);
-    ++i;
-    if (argc > i) nItWarmUp = atoi(argv[i]);
-    ++i;
-    if (argc > i) nIt = atoi(argv[i]);
-    ++i;
-}
+        tpe value;
+        std::istringstream stream(param->second.value);
+        if (!(stream >> value) || !stream.eof()) {
+            std::cerr << "Invalid value for command line parameter " << name << ": '" << param->second.value << "'" << std::endl;
+            exit(EXIT_FAILURE);
+        }
 
-void parseCLA_3d(int argc, char* const* argv, char*& tpeName, size_t& nx, size_t& ny, size_t& nz, size_t& nItWarmUp, size_t& nIt) {
-    // default values
-    nx = 128;
-    ny = nx;
-    nz = ny;
-    nItWarmUp = 2;
-    nIt = 10;
+        return value;
+    }
 
-    // override with command line arguments
-    int i = 1;
-    if (argc > i) tpeName = argv[i];
-    ++i;
-    if (argc > i) nx = atoi(argv[i]);
-    ++i;
-    if (argc > i) ny = atoi(argv[i]);
-    ++i;
-    if (argc > i) nz = atoi(argv[i]);
-    ++i;
-    if (argc > i) nItWarmUp = atoi(argv[i]);
-    ++i;
-    if (argc > i) nIt = atoi(argv[i]);
-    ++i;
-}
+    // warns about all specified parameters that have not been read
+    void warnUnreadParameters() const {
+        std::string unread;
+
+        for (const auto& param : params)
+            if (!param.second.read)
+                unread += (unread.empty() ? "" : ", ") + param.first + "=" + param.second.value;
+
+        if (!unread.empty())
+            std::cerr << "Warning: ignoring unknown command line parameter(s) " << unread << std::endl;
+    }
+
+    // save and expose the original argc and argv for later use (MPI init, Kokkos init, etc.)
+    int argc;
+    char **argv;
+
+protected:
+    struct Parameter {
+        Parameter() : value(), read(false) {}
+        Parameter(const std::string& value) : value(value), read(false) {}
+
+        std::string value;
+        mutable bool read;      // mutable to allow marking parameters as read through a const CLA
+    };
+
+    std::map<std::string, Parameter> params;
+};
 
 template<typename tpe>
-void printStats(const std::chrono::duration<double> elapsedSeconds, size_t nIt, size_t nCells, char* tpeName, size_t numBytesPerCell, size_t numFlopsPerCell) {
+void printStats(const std::chrono::duration<double> elapsedSeconds, size_t nIt, size_t nCells, const std::string& tpeName, size_t numBytesPerCell, size_t numFlopsPerCell) {
     std::cout << "  #cells / #it:  " << nCells << " / " << nIt << "\n";
     std::cout << "  type:          " << tpeName << "\n";
     std::cout << "  elapsed time:  " << 1e3 * elapsedSeconds.count() << " ms\n";

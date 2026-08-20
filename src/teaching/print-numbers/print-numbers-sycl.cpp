@@ -17,8 +17,12 @@ inline void printNumbers(sycl::queue &q, size_t nx) {
 
 
 int main(int argc, char *argv[]) {
-    size_t nx, nItWarmUp, nIt;
-    parseCLA_1d(argc, argv, nx, nItWarmUp, nIt);
+    const CLA cla(argc, argv);
+
+    size_t nx = cla.get<size_t>("nx", 10);
+    size_t nItWarmUp = cla.get<size_t>("nItWarmUp", 0);
+    size_t nIt = cla.get<size_t>("nIt", 1);
+    cla.warnUnreadParameters();
 
     sycl::queue q(sycl::property::queue::in_order{}); // in-order queue to remove need for waits after each kernel
     {

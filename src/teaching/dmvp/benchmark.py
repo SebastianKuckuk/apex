@@ -24,7 +24,7 @@ def eval_gpu():
 
 def measure(tpe, nx, version):
     # execute
-    out = subprocess.check_output([f'./build/dmvp-{version}', *[f'{p}' for p in [tpe, nx]]])
+    out = subprocess.check_output([f'./build/dmvp-{version}', f'type={tpe}', f'nx={nx}'])
     out = out.decode("utf-8")
 
     # parse

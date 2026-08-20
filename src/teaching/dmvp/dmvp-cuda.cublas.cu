@@ -13,11 +13,12 @@
 
 
 template <typename tpe>
-inline int realMain(int argc, char *argv[]) {
-    char *tpeName;
-    long long nx;
-    int nItWarmUp, nIt;;
-    parseCLA_1d(argc, argv, tpeName, nx, nItWarmUp, nIt);
+inline int realMain(const CLA &cla) {
+    std::string tpeName = cla.get<std::string>("type", "double");
+    long long nx = cla.get<long long>("nx", 1024);
+    int nItWarmUp = cla.get<int>("nItWarmUp", 2);
+    int nIt = cla.get<int>("nIt", 10);
+    cla.warnUnreadParameters();
 
     double *mat, *src, *dest;
     checkCudaError(cudaMallocHost((void **) &mat, sizeof(double) * nx * nx));
@@ -84,19 +85,15 @@ inline int realMain(int argc, char *argv[]) {
 
 
 int main(int argc, char *argv[]) {
-    if (argc < 2) {
-        std::cout << "Missing type specification" << std::endl;
-        return -1;
-    }
-
-    std::string tpeName(argv[1]);
+    const CLA cla(argc, argv);
+    const std::string tpeName = cla.get<std::string>("type", "double");
 
     if ("float" == tpeName)
-        return realMain<float>(argc, argv);
+        return realMain<float>(cla);
     if ("double" == tpeName)
-        return realMain<double>(argc, argv);
+        return realMain<double>(cla);
 
-    std::cout << "Invalid type specification (" << argv[1] << "); supported types are" << std::endl;
+    std::cout << "Invalid type specification (" << tpeName << "); supported types are" << std::endl;
     std::cout << "  float, double" << std::endl;
     return -1;
 }
