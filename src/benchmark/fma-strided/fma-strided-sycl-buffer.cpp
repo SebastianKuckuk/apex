@@ -4,7 +4,7 @@
 
 
 template <typename tpe>
-inline void fmaStrided(sycl::queue &q, sycl::buffer<tpe> &b_data, size_t nx, size_t stride) {
+inline void fmaStrided(sycl::queue &q, sycl::buffer<tpe> &b_data, size_t nx, size_t stride, int nRep) {
     q.submit([&](sycl::handler &h) {
         auto data = b_data.get_access(h, sycl::write_only);
 
@@ -22,7 +22,7 @@ inline void fmaStrided(sycl::queue &q, sycl::buffer<tpe> &b_data, size_t nx, siz
 
                 if (0 == i0 % stride) {
                     acc = data[i0];
-                    for (auto r = 0; r < 65536; ++r)
+                    for (int r = 0; r < nRep; ++r)
                         acc = a * acc + b;
                 }
 
@@ -40,6 +40,7 @@ inline int realMain(const CLA &cla) {
     std::string tpeName = cla.get<std::string>("type", "double");
     size_t nx = cla.get<size_t>("nx", 64);
     size_t stride = cla.get<size_t>("stride", 1);
+    int nRep = cla.get<int>("nRep", 64 * 1024);
     size_t nItWarmUp = cla.get<size_t>("nItWarmUp", 0);
     size_t nIt = cla.get<size_t>("nIt", 4);
     cla.warnUnreadParameters();
@@ -50,14 +51,14 @@ inline int realMain(const CLA &cla) {
     data = new tpe[nx * stride];
 
     // init
-    initFmaStrided<tpe>(data, nx, stride);
+    initFmaStrided<tpe>(data, nx, stride, nRep);
 
     {
         sycl::buffer b_data(data, sycl::range(nx * stride));
 
         // warm-up
         for (size_t i = 0; i < nItWarmUp; ++i) {
-            fmaStrided(q, b_data, nx, stride);
+            fmaStrided(q, b_data, nx, stride, nRep);
         }
         q.wait();
 
@@ -65,17 +66,17 @@ inline int realMain(const CLA &cla) {
         auto start = std::chrono::steady_clock::now();
 
         for (size_t i = 0; i < nIt; ++i) {
-            fmaStrided(q, b_data, nx, stride);
+            fmaStrided(q, b_data, nx, stride, nRep);
         }
         q.wait();
 
         auto end = std::chrono::steady_clock::now();
 
-        printStats<tpe>(end - start, nIt, nx, tpeName, sizeof(tpe), 131072);
+        printStats<tpe>(end - start, nIt, nx, tpeName, sizeof(tpe), 2 * nRep);
     } // implicit D-H copy of destroyed buffers
 
     // check solution
-    checkSolutionFmaStrided<tpe>(data, nx, nIt + nItWarmUp, stride);
+    checkSolutionFmaStrided<tpe>(data, nx, nIt + nItWarmUp, stride, nRep);
 
     delete[] data;
 

@@ -4,7 +4,7 @@
 
 
 template <typename tpe>
-inline void fmaStrided(Kokkos::View<tpe *> &data, size_t nx, size_t stride) {
+inline void fmaStrided(Kokkos::View<tpe *> &data, size_t nx, size_t stride, int nRep) {
     Kokkos::parallel_for(                      //
         Kokkos::RangePolicy<>(0, nx * stride), //
         KOKKOS_LAMBDA(const size_t i0) {       //
@@ -20,7 +20,7 @@ inline void fmaStrided(Kokkos::View<tpe *> &data, size_t nx, size_t stride) {
 
             if (0 == i0 % stride) {
                 acc = data(i0);
-                for (auto r = 0; r < 65536; ++r)
+                for (int r = 0; r < nRep; ++r)
                     acc = a * acc + b;
             }
 
@@ -36,6 +36,7 @@ inline int realMain(const CLA &cla) {
     std::string tpeName = cla.get<std::string>("type", "double");
     size_t nx = cla.get<size_t>("nx", 64);
     size_t stride = cla.get<size_t>("stride", 1);
+    int nRep = cla.get<int>("nRep", 64 * 1024);
     size_t nItWarmUp = cla.get<size_t>("nItWarmUp", 0);
     size_t nIt = cla.get<size_t>("nIt", 4);
     cla.warnUnreadParameters();
@@ -48,13 +49,13 @@ inline int realMain(const CLA &cla) {
         auto h_data = Kokkos::create_mirror_view(data);
 
         // init
-        initFmaStrided(h_data.data(), nx, stride);
+        initFmaStrided(h_data.data(), nx, stride, nRep);
 
         Kokkos::deep_copy(data, h_data);
 
         // warm-up
         for (size_t i = 0; i < nItWarmUp; ++i) {
-            fmaStrided(data, nx, stride);
+            fmaStrided(data, nx, stride, nRep);
         }
         Kokkos::fence();
 
@@ -62,18 +63,18 @@ inline int realMain(const CLA &cla) {
         auto start = std::chrono::steady_clock::now();
 
         for (size_t i = 0; i < nIt; ++i) {
-            fmaStrided(data, nx, stride);
+            fmaStrided(data, nx, stride, nRep);
         }
         Kokkos::fence();
 
         auto end = std::chrono::steady_clock::now();
 
-        printStats<tpe>(end - start, nIt, nx, tpeName, sizeof(tpe), 131072);
+        printStats<tpe>(end - start, nIt, nx, tpeName, sizeof(tpe), 2 * nRep);
 
         Kokkos::deep_copy(h_data, data);
 
         // check solution
-        checkSolutionFmaStrided(h_data.data(), nx, nIt + nItWarmUp, stride);
+        checkSolutionFmaStrided(h_data.data(), nx, nIt + nItWarmUp, stride, nRep);
     }
     Kokkos::finalize();
 

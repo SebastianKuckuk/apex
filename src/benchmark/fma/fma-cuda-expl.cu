@@ -4,7 +4,7 @@
 
 
 template <typename tpe>
-__global__ void fma(tpe *__restrict__ data, size_t nx) {
+__global__ void fma(tpe *__restrict__ data, size_t nx, int nRep) {
     const size_t i0 = blockIdx.x * blockDim.x + threadIdx.x;
 
     if (i0 < nx) {
@@ -18,7 +18,7 @@ __global__ void fma(tpe *__restrict__ data, size_t nx) {
 
         tpe acc = data[i0];
 
-        for (auto r = 0; r < 65536; ++r)
+        for (int r = 0; r < nRep; ++r)
             acc = a * acc + b;
 
         // dummy check to prevent compiler from eliminating loop
@@ -32,6 +32,7 @@ template <typename tpe>
 inline int realMain(const CLA &cla) {
     std::string tpeName = cla.get<std::string>("type", "double");
     size_t nx = cla.get<size_t>("nx", 64);
+    int nRep = cla.get<int>("nRep", 64 * 1024);
     size_t nItWarmUp = cla.get<size_t>("nItWarmUp", 1);
     size_t nIt = cla.get<size_t>("nIt", 2);
     cla.warnUnreadParameters();
@@ -43,13 +44,13 @@ inline int realMain(const CLA &cla) {
     checkCudaError(cudaMalloc((void **)&d_data, sizeof(tpe) * nx));
 
     // init
-    initFma<tpe>(data, nx);
+    initFma<tpe>(data, nx, nRep);
 
     checkCudaError(cudaMemcpy(d_data, data, sizeof(tpe) * nx, cudaMemcpyHostToDevice));
 
     // warm-up
     for (size_t i = 0; i < nItWarmUp; ++i) {
-        fma<<<ceilingDivide(nx, 256), 256>>>(d_data, nx);
+        fma<<<ceilingDivide(nx, 256), 256>>>(d_data, nx, nRep);
     }
     checkCudaError(cudaDeviceSynchronize(), true);
 
@@ -57,18 +58,18 @@ inline int realMain(const CLA &cla) {
     auto start = std::chrono::steady_clock::now();
 
     for (size_t i = 0; i < nIt; ++i) {
-        fma<<<ceilingDivide(nx, 256), 256>>>(d_data, nx);
+        fma<<<ceilingDivide(nx, 256), 256>>>(d_data, nx, nRep);
     }
     checkCudaError(cudaDeviceSynchronize(), true);
 
     auto end = std::chrono::steady_clock::now();
 
-    printStats<tpe>(end - start, nIt, nx, tpeName, sizeof(tpe), 131072);
+    printStats<tpe>(end - start, nIt, nx, tpeName, sizeof(tpe), 2 * nRep);
 
     checkCudaError(cudaMemcpy(data, d_data, sizeof(tpe) * nx, cudaMemcpyDeviceToHost));
 
     // check solution
-    checkSolutionFma<tpe>(data, nx, nIt + nItWarmUp);
+    checkSolutionFma<tpe>(data, nx, nIt + nItWarmUp, nRep);
 
     checkCudaError(cudaFree(d_data));
 

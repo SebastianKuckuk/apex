@@ -4,7 +4,7 @@
 
 
 template <typename tpe>
-__global__ void fmaStrided(tpe *__restrict__ data, size_t nx, size_t stride) {
+__global__ void fmaStrided(tpe *__restrict__ data, size_t nx, size_t stride, int nRep) {
     const size_t i0 = blockIdx.x * blockDim.x + threadIdx.x;
 
     if (i0 < nx * stride) {
@@ -20,7 +20,7 @@ __global__ void fmaStrided(tpe *__restrict__ data, size_t nx, size_t stride) {
 
         if (0 == i0 % stride) {
             acc = data[i0];
-            for (auto r = 0; r < 65536; ++r)
+            for (int r = 0; r < nRep; ++r)
                 acc = a * acc + b;
         }
 
@@ -36,6 +36,7 @@ inline int realMain(const CLA &cla) {
     std::string tpeName = cla.get<std::string>("type", "double");
     size_t nx = cla.get<size_t>("nx", 64);
     size_t stride = cla.get<size_t>("stride", 1);
+    int nRep = cla.get<int>("nRep", 64 * 1024);
     size_t nItWarmUp = cla.get<size_t>("nItWarmUp", 0);
     size_t nIt = cla.get<size_t>("nIt", 4);
     cla.warnUnreadParameters();
@@ -47,13 +48,13 @@ inline int realMain(const CLA &cla) {
     checkCudaError(cudaMalloc((void **)&d_data, sizeof(tpe) * nx * stride));
 
     // init
-    initFmaStrided<tpe>(data, nx, stride);
+    initFmaStrided<tpe>(data, nx, stride, nRep);
 
     checkCudaError(cudaMemcpy(d_data, data, sizeof(tpe) * nx * stride, cudaMemcpyHostToDevice));
 
     // warm-up
     for (size_t i = 0; i < nItWarmUp; ++i) {
-        fmaStrided<<<ceilingDivide(nx * stride, 256), 256>>>(d_data, nx, stride);
+        fmaStrided<<<ceilingDivide(nx * stride, 256), 256>>>(d_data, nx, stride, nRep);
     }
     checkCudaError(cudaDeviceSynchronize(), true);
 
@@ -61,18 +62,18 @@ inline int realMain(const CLA &cla) {
     auto start = std::chrono::steady_clock::now();
 
     for (size_t i = 0; i < nIt; ++i) {
-        fmaStrided<<<ceilingDivide(nx * stride, 256), 256>>>(d_data, nx, stride);
+        fmaStrided<<<ceilingDivide(nx * stride, 256), 256>>>(d_data, nx, stride, nRep);
     }
     checkCudaError(cudaDeviceSynchronize(), true);
 
     auto end = std::chrono::steady_clock::now();
 
-    printStats<tpe>(end - start, nIt, nx, tpeName, sizeof(tpe), 131072);
+    printStats<tpe>(end - start, nIt, nx, tpeName, sizeof(tpe), 2 * nRep);
 
     checkCudaError(cudaMemcpy(data, d_data, sizeof(tpe) * nx * stride, cudaMemcpyDeviceToHost));
 
     // check solution
-    checkSolutionFmaStrided<tpe>(data, nx, nIt + nItWarmUp, stride);
+    checkSolutionFmaStrided<tpe>(data, nx, nIt + nItWarmUp, stride, nRep);
 
     checkCudaError(cudaFree(d_data));
 
