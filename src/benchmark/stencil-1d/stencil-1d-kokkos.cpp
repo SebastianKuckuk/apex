@@ -16,7 +16,7 @@ inline void stencil1D(const Kokkos::View<tpe *> &u, Kokkos::View<tpe *> &uNew, s
 template <typename tpe>
 inline int realMain(const CLA &cla) {
     std::string tpeName = cla.get<std::string>("type", "double");
-    size_t nx = cla.get<size_t>("nx", 67108864);
+    size_t nx = cla.get<size_t>("nx", 64 * 1024 * 1024);
     size_t nItWarmUp = cla.get<size_t>("nItWarmUp", 2);
     size_t nIt = cla.get<size_t>("nIt", 10);
     cla.warnUnreadParameters();

@@ -16,7 +16,7 @@ inline void streamStrided(const Kokkos::View<tpe *> &src, Kokkos::View<tpe *> &d
 template <typename tpe>
 inline int realMain(const CLA &cla) {
     std::string tpeName = cla.get<std::string>("type", "double");
-    size_t nx = cla.get<size_t>("nx", 67108864);
+    size_t nx = cla.get<size_t>("nx", 64 * 1024 * 1024);
     size_t strideRead = cla.get<size_t>("strideRead", 1);
     size_t strideWrite = cla.get<size_t>("strideWrite", 1);
     size_t nItWarmUp = cla.get<size_t>("nItWarmUp", 2);
