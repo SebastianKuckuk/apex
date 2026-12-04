@@ -7,7 +7,7 @@ BUILD_DIR  = ../../../build/benchmark/stream
 
 # default parameters
 
-PARAMETERS = double 67108864 2 10
+PARAMETERS = type=double nx=67108864 nItWarmUp=2 nIt=10
 
 
 # all

@@ -7,7 +7,7 @@ BUILD_DIR  = ../../../build/benchmark/fma
 
 # default parameters
 
-PARAMETERS = double 64 1 2
+PARAMETERS = type=double nx=64 nItWarmUp=1 nIt=2
 
 
 # all

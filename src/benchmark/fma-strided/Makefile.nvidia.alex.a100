@@ -7,7 +7,7 @@ BUILD_DIR  = ../../../build/benchmark/fma-strided
 
 # default parameters
 
-PARAMETERS = double 64 1 0 4
+PARAMETERS = type=double nx=64 stride=1 nItWarmUp=0 nIt=4
 
 
 # all

@@ -7,7 +7,7 @@ BUILD_DIR  = ../../../build/benchmark/stencil-3d
 
 # default parameters
 
-PARAMETERS = double 256 256 256 2 10
+PARAMETERS = type=double nx=256 ny=256 nz=256 nItWarmUp=2 nIt=10
 
 
 # all

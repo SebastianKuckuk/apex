@@ -7,7 +7,7 @@ BUILD_DIR  = ../../../build/benchmark/matrix-add
 
 # default parameters
 
-PARAMETERS = double 4096 4096 2 10
+PARAMETERS = type=double nx=4096 ny=4096 nItWarmUp=2 nIt=10
 
 
 # all

@@ -7,7 +7,7 @@ BUILD_DIR  = ../../../build/benchmark/stream-strided
 
 # default parameters
 
-PARAMETERS = double 67108864 1 1 2 10
+PARAMETERS = type=double nx=67108864 strideRead=1 strideWrite=1 nItWarmUp=2 nIt=10
 
 
 # all
